@@ -25,7 +25,7 @@ async function load(url){
 }
 export function sidebar(w,folder,open,edit){
  const doc=w.document,host=doc.createElement('div'),shadow=host.attachShadow({mode:'open'});
- host.style.cssText='display:flex;flex-direction:column;max-height:48%;min-height:0;flex:0 1 auto';
+ host.style.cssText='display:flex;flex-direction:column;max-height:48%;min-height:0;flex:0 1 390px';
  host.className='sb-nav-native tribo-labels';
  shadow.innerHTML=`<style>
  *{box-sizing:border-box}section{display:flex;flex-direction:column;min-height:0;border-top:1px solid var(--ui-surface-border-color,#8884);padding:6px 9px 7px 8px;gap:4px;color:inherit;font:13px var(--ui-font,sans-serif)}
@@ -35,7 +35,7 @@ export function sidebar(w,folder,open,edit){
  [hidden]{display:none!important}#list{min-height:0;overflow:auto;scrollbar-width:thin}span,small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}i{border-radius:50%;width:9px;height:9px;flex:none}small{opacity:.78;font-size:12px}
  .row{gap:0;border-radius:6px}.row button:first-child{width:22px;justify-content:center}.row button:last-child{flex:1;width:auto;gap:8px}.note{width:100%;display:grid;gap:2px;grid-template-columns:minmax(0,1fr)}.note[aria-current=true]{background:var(--ui-accent-muted-soft-color,#6389db35)}
  p{margin:6px;line-height:1.45;opacity:.8}#back{font-weight:600;width:100%}
- </style><section aria-label="Etiquetas do Saci"><header><button id="toggle" aria-expanded="true">▾ Etiquetas do Saci</button><button id="refresh" title="Atualizar etiquetas" aria-label="Atualizar etiquetas">↻</button><button id="edit" title="Etiquetar nota atual" aria-label="Etiquetar nota atual">＋</button></header><button id="back" hidden></button><input type="search" placeholder="Filtrar etiquetas" aria-label="Filtrar etiquetas"><div id="list" aria-live="polite"></div></section>`;
+ </style><section aria-label="Etiquetas do Saci"><header><button id="toggle" aria-expanded="true">▾ Etiquetas do Saci</button><button id="refresh" title="Atualizar etiquetas" aria-label="Atualizar etiquetas">↻</button><button id="edit" title="Etiquetar nota atual" aria-label="Etiquetar nota atual">+</button></header><button id="back" hidden></button><input type="search" placeholder="Filtrar etiquetas" aria-label="Filtrar etiquetas"><div id="list" aria-live="polite"></div></section>`;
  const $=q=>shadow.querySelector(q),list=$('#list'),search=$('input'),back=$('#back');
  const collapsed=new Set();
  let tags=[],notes=[],active='',seq=0,expanded=true,notice='',position=0,query='';
@@ -103,7 +103,7 @@ export function sidebar(w,folder,open,edit){
  back.onclick=()=>{seq++;active='';notice='';search.value=query;render();list.scrollTop=position};
  search.oninput=render;
  $('#toggle').onclick=e=>{
-  expanded=!expanded;e.currentTarget.setAttribute('aria-expanded',String(expanded));
+  expanded=!expanded;host.style.flexBasis=expanded?"390px":"auto";e.currentTarget.setAttribute('aria-expanded',String(expanded));
   e.currentTarget.textContent=(expanded?'▾':'▸')+' Etiquetas do Saci';
   list.hidden=search.hidden=!expanded;back.hidden=!expanded||!active;
   if(expanded)refresh();
