@@ -1,4 +1,4 @@
-import {localizar} from './portugues.js';
+import {localizar,paleta} from './portugues.js';
 import {globalEventBus as bus} from '/paje-ui/js/core/EventBus.js';
 const base='/api/caderno/';
 const toolbar=document.querySelector('#tools'),frame=document.querySelector('iframe');
@@ -109,7 +109,7 @@ frame.onload=async()=>{
  for(let i=0;i<300;i++){
    if(w.document!==doc)return;
    if(w.client?.editorView&&w.client?.clientSystem?.commandHook?.buildAllCommands().has('Graph: Explore')){
-     ready=true;toolbar.inert=false;status.hidden=true;scale(0);
+     paleta(w.client);ready=true;toolbar.inert=false;status.hidden=true;scale(0);
      if(w.innerWidth>680&&!doc.querySelector('[data-view-id="std.tree"]')){
        try{await w.client.runCommandByName('Navigate: Tree')}catch(e){issue(e)}
      }

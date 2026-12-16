@@ -11,3 +11,7 @@ O editor nativo permite abrir a árvore, navegar pelas referências e alternar e
 ## Documentos e etiquetas
 
 O perfil do Tribo deve apontar o cofre para Documents na raiz do Workspace. As subpastas fazem parte do nome da nota. Use [[Pasta/Nota]] para referências. O botão Etiquetas consulta o Saci e altera somente o vínculo da nota salva, sem reescrever o Markdown. Marcadores Markdown continuam disponíveis à parte. Os comandos internos e o conteúdo dos documentos mantêm seus nomes originais.
+
+## Português do Brasil
+
+O painel Ferramentas (Workbench), os menus e a busca da paleta usam dicionários locais. Em comandos.js as chaves são identificadores do SilverBullet 3.0.1 e os valores são os nomes exibidos. Ao atualizar o servidor, confira se existem comandos novos e se os nomes traduzidos são únicos. A execução e o histórico usam os identificadores originais. Notas, caminhos, nomes de bibliotecas, expressões e registros técnicos conservam o texto de origem.
