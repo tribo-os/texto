@@ -1,6 +1,6 @@
 {
   "nome": "Texto",
-  "versao": "0.1.0",
+  "versao": "0.1.1",
   "categoria": "Produtividade",
   "descricao": "Leia e edite documentos de texto e Markdown do Workspace com o Monaco offline.",
   "licenca": "BSD-2-Clause"
