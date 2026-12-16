@@ -14,3 +14,19 @@ footer{grid-row:4;font-size:var(--paje-font-size-sm);gap:14px}
 nav button,#path{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #path{flex:1;direction:rtl;text-align:left}
 output{overflow-wrap:anywhere;max-width:60%}
+#notebook,.book>header,.book>nav,.book>main,.book>footer{display:none}
+body.book{display:block}
+.book #notebook{display:flex;flex-direction:column;height:100%}
+#notebook iframe{width:100%;min-height:0;flex:1;border:0}
+#tools{display:flex;align-items:center;padding:5px 9px;gap:3px;overflow:auto;scrollbar-width:thin;background:var(--paje-color-surface,#25262e)}
+#tools button,dialog button,#book{display:flex;align-items:center;justify-content:center;gap:6px;color:inherit;background:transparent;border:0;border-radius:7px;min-width:31px;height:32px;padding:0 8px;font:500 13px system-ui;white-space:nowrap}
+#tools svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#tools button:hover,dialog button:hover,#book:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
+#tools button:nth-child(6){font-weight:900}
+#tools button:nth-child(7){font-style:italic}
+#tools button:is(:nth-child(4),:nth-child(10),:nth-child(13)){margin-left:6px;border-left:1px solid var(--paje-color-border)}
+#notice{padding:8px}
+dialog{background:var(--paje-color-surface,#25262e);color:inherit;border:0;border-radius:14px;padding:20px}
+dialog input{display:block;margin:10px 0;padding:9px;width:min(300px,65vw)}
+dialog button{display:inline-flex}
+dialog::backdrop{background:#0007}

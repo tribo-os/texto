@@ -1,9 +1,10 @@
+import {notebook,plain,tracking} from './caderno.js';
 import {acceptFiles} from '/paje-ui/js/core/WorkspaceMedia.js';
 import {globalEventBus as bus} from '/paje-ui/js/core/EventBus.js';
 import {read,save} from './servico.js';
 export function registrar(ui,editor,t){
   const docs=new Map();
-  let active=null, sequence=0, revision='';
+  let page='',active=null, sequence=0, revision='';
   const error=e=>{ui.status.textContent=e.message;console.error('Texto',e.message)};
   const dirty=doc=>doc.model.getAlternativeVersionId()!==doc.saved;
   function update(){
@@ -22,6 +23,12 @@ export function registrar(ui,editor,t){
   }
   async function open(path,remote=false){
     const ticket=++sequence;
+    if(await notebook(path)){
+      page=path;
+      if(!remote){revision=crypto.randomUUID();bus.emit('texto:documento')}
+      return
+    }
+    page='';plain();
     let doc=docs.get(path);
     if(!doc||!dirty(doc)){
       ui.status.textContent=t[7];
@@ -71,8 +78,11 @@ export function registrar(ui,editor,t){
       if(path)await open(path);
     }catch(e){error(e)}
   };
-  bus.shareView({changed:'texto:documento',read:()=>({path:active?.path||'',revision}),apply:async view=>{
+  bus.shareView({changed:'texto:documento',read:()=>({path:page||active?.path||'',revision}),apply:async view=>{
     if(view.path&&view.revision!==revision){revision=view.revision;await open(view.path,true)}
   }});
+  tracking(path=>{if(page===path)return;page=path;revision=crypto.randomUUID();bus.emit('texto:documento')});
+  document.querySelector('#book').onclick=()=>notebook('').then(ok=>{if(!ok)error(Error('Serviço SilverBullet indisponível.'))});
+  setTimeout(()=>{if(!sequence)notebook('').catch(error)},450);
   acceptFiles(['text/plain','text/markdown','text/csv'],path=>open(path),error);
 }

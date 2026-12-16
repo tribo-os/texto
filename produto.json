@@ -1,7 +1,7 @@
 {
   "nome": "Texto",
-  "versao": "0.1.1",
+  "versao": "0.2.0",
   "categoria": "Produtividade",
-  "descricao": "Leia e edite documentos de texto e Markdown do Workspace com o Monaco offline.",
+  "descricao": "Caderno Markdown com SilverBullet, árvore de arquivos, referências e grafos no Tribo configurado. Textos e CSV com Monaco.",
   "licenca": "BSD-2-Clause"
 }
