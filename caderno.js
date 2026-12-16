@@ -121,16 +121,17 @@ export function tracking(changed){
   const path=frame.contentWindow.location.pathname;
   if(!path.startsWith(base)||path===last)return;
   last=path;
-  const name=decodeURIComponent(path.slice(base.length))||'index';
-  if(!name.startsWith('.'))changed((await config).folder+'/'+name+'.md');
+  const name=client().currentPath();
+  if(name?.endsWith('.md')&&!name.startsWith('.'))changed((await config).folder+'/'+name);
  },450);
 }
 
 async function etiquetas(){
  const cfg=await config;
  if(client().ui.viewState.unsavedChanges)await client().save(true);
- const note=decodeURIComponent(frame.contentWindow.location.pathname.slice(base.length))||'index';
- const path=cfg.folder+'/'+note+'.md';
+ const note=client().currentPath();
+ if(!note?.endsWith('.md'))throw Error('Abra uma nota Markdown para gerenciar etiquetas.');
+ const path=cfg.folder+'/'+note;
  const api=base+'.tribo/etiquetas';
  const item=api+'?path='+encodeURIComponent(path);
  async function get(url,init={}){

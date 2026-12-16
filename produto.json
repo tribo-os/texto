@@ -1,6 +1,6 @@
 {
   "nome": "Texto",
-  "versao": "0.3.0",
+  "versao": "0.3.1",
   "categoria": "Produtividade",
   "descricao": "Documentos com SilverBullet, etiquetas do Saci, notas vinculadas e grafos. Textos e CSV com Monaco.",
   "licenca": "BSD-2-Clause"
