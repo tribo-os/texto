@@ -1,3 +1,5 @@
+import {sidebar,hierarchy} from './etiquetas.js';
+let side;
 import {localizar,paleta} from './portugues.js';
 import {globalEventBus as bus} from '/paje-ui/js/core/EventBus.js';
 const base='/api/caderno/';
@@ -110,6 +112,7 @@ frame.onload=async()=>{
    if(w.document!==doc)return;
    if(w.client?.editorView&&w.client?.clientSystem?.commandHook?.buildAllCommands().has('Graph: Explore')){
      paleta(w.client);ready=true;toolbar.inert=false;status.hidden=true;scale(0);
+     side?.stop();side=sidebar(w,(await config).folder,notebook,()=>etiquetas().catch(issue));
      if(w.innerWidth>680&&!doc.querySelector('[data-view-id="std.tree"]')){
        try{await w.client.runCommandByName('Navigate: Tree')}catch(e){issue(e)}
      }
@@ -133,7 +136,7 @@ export function tracking(changed){
   if(!ready||!document.body.classList.contains('book'))return;
   const path=frame.contentWindow.location.pathname;
   if(!path.startsWith(base)||path===last)return;
-  last=path;
+  last=path;side?.highlight();
   const name=client().currentPath();
   if(name?.endsWith('.md')&&!name.startsWith('.'))changed((await config).folder+'/'+name);
  },450);
@@ -162,18 +165,19 @@ async function etiquetas(){
  try{
   const [all,file]=await Promise.all([get(api),get(item)]);
   msg.textContent=all.length?'As alterações são salvas no Saci.':'Crie etiquetas no Saci para usá-las aqui.';
-  for(const t of all){
+  for(const t of hierarchy(all)){
    const row=document.createElement('label'),box=document.createElement('input'),dot=document.createElement('i');
    dot.style.backgroundColor=t.color;box.type='checkbox';box.checked=file.tags.includes(t.name);
-   row.append(box,dot,t.name);list.append(row);
+   row.style.paddingLeft=(6+14*t.parents.length)+'px';row.append(box,dot,t.name);list.append(row);
    box.onchange=async()=>{
     box.disabled=true;
     try{
      await get(item,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths:[path],tags:[t.name],mode:box.checked?'add':'remove'})});
-     msg.textContent='Alteração salva no Saci.';
+     msg.textContent='Alteração salva no Saci.';side?.refresh();bus.emit('tribo:tags-changed',{source:'texto'});
     }catch(e){box.checked=!box.checked;msg.textContent=e.message}
     finally{box.disabled=false}
    };
   }
  }catch(e){msg.textContent=e.message}
 }
+bus.on('tribo:tags-changed',event=>{if(event?.source!=='texto')side?.refresh()});

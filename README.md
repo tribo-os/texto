@@ -15,3 +15,7 @@ O perfil do Tribo deve apontar o cofre para Documents na raiz do Workspace. As s
 ## Português do Brasil
 
 O painel Ferramentas (Workbench), os menus e a busca da paleta usam dicionários locais. Em comandos.js as chaves são identificadores do SilverBullet 3.0.1 e os valores são os nomes exibidos. Ao atualizar o servidor, confira se existem comandos novos e se os nomes traduzidos são únicos. A execução e o histórico usam os identificadores originais. Notas, caminhos, nomes de bibliotecas, expressões e registros técnicos conservam o texto de origem.
+
+## Etiquetas do Saci na barra lateral
+
+Abra Arquivos e use Etiquetas do Saci abaixo da árvore. A seta recolhe as subetiquetas. O nome lista as notas diretamente vinculadas à etiqueta, na raiz de Documentos e nas subpastas. Clique na nota para abrir ou no nome da etiqueta no topo para voltar. Use + para editar os vínculos da nota atual e ↻ para atualizar o catálogo. O filtro depende do GET autenticado /api/caderno/.tribo/etiquetas/notas?all_of= no Tribo. Não indexa hashtags do Markdown.
