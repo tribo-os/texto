@@ -30,3 +30,7 @@ dialog{background:var(--paje-color-surface,#25262e);color:inherit;border:0;borde
 dialog input{display:block;margin:10px 0;padding:9px;width:min(300px,65vw)}
 dialog button{display:inline-flex}
 dialog::backdrop{background:#0007}
+@media(max-width:1050px){
+ #tools{flex-wrap:wrap;max-height:88px;gap:2px}
+ #tools button{padding:0 6px}
+}

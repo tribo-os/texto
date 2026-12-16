@@ -1,6 +1,6 @@
 {
   "nome": "Texto",
-  "versao": "0.2.0",
+  "versao": "0.2.1",
   "categoria": "Produtividade",
   "descricao": "Caderno Markdown com SilverBullet, árvore de arquivos, referências e grafos no Tribo configurado. Textos e CSV com Monaco.",
   "licenca": "BSD-2-Clause"

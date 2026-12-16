@@ -60,6 +60,12 @@ document.querySelector('#cancel').onclick=()=>document.querySelector('dialog').c
 async function show(name){
  const url=base+name.split('/').map(encodeURIComponent).join('/');
  document.body.classList.add('book');
+ if(ready&&frame.contentWindow.location.pathname===url)return;
+ if(ready&&client()?.navigate){
+   if(client().ui.viewState.unsavedChanges)await client().save(true);
+   await client().navigate({path:name+'.md'});
+   return;
+ }
  if(frame.getAttribute('src')!==url||frame.contentWindow.location.pathname!==url){
   if(ready&&client()?.ui.viewState.unsavedChanges)await client().save(true);
   ready=false;toolbar.inert=true;frame.src=url;
@@ -88,7 +94,7 @@ frame.onload=async()=>{
  workspacePicker(w);
  for(let i=0;i<300;i++){
    if(w.document!==doc)return;
-   if(w.client?.editorView&&w.client?.clientSystem?.commandHook?.buildAllCommands().has('Navigate: Tree')){
+   if(w.client?.editorView&&w.client?.clientSystem?.commandHook?.buildAllCommands().has('Graph: Explore')){
      ready=true;toolbar.inert=false;status.hidden=true;scale(0);
      if(w.innerWidth>680&&!doc.querySelector('[data-view-id="std.tree"]')){
        try{await w.client.runCommandByName('Navigate: Tree')}catch(e){issue(e)}
