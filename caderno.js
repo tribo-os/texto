@@ -92,6 +92,19 @@ function workspacePicker(w){
 frame.onload=async()=>{
  if(!frame.hasAttribute('src'))return;
  const w=frame.contentWindow,doc=w.document;
+ const dock=doc.createElement('style');
+ dock.id='tribo-sidebar';
+ dock.textContent=`@media (min-width: 601px) {
+  #sb-main > .sb-nav-root-lhs {
+    margin-top: calc(-1 * (var(--sb-top-height) + var(--sb-standalone-top-offset, 0px)));
+    height: auto;
+    align-self: stretch;
+    position: relative;
+    z-index: 21;
+  }
+}
+`;
+ doc.head.append(dock);
  workspacePicker(w);localizar(doc);
  for(let i=0;i<300;i++){
    if(w.document!==doc)return;
