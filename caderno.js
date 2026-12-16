@@ -1,3 +1,4 @@
+import {localizar} from './portugues.js';
 import {globalEventBus as bus} from '/paje-ui/js/core/EventBus.js';
 const base='/api/caderno/';
 const toolbar=document.querySelector('#tools'),frame=document.querySelector('iframe');
@@ -18,19 +19,19 @@ const tools=[
  ['H1','Título','Text: Heading 1'],['H2','Subtítulo','Text: Heading 2'],['B','Negrito','Text: Bold'],['I','Itálico','Text: Italic'],
  ['≡','Lista','Text: Listify Selection'],['☑','Tarefa','Text: Taskify Line'],['link','Vincular nota','Text: Wiki Link'],
  ['photo','Inserir imagem','File: Upload'],['↩','Referências','Navigate: Linked Mentions'],['graph','Grafo local','Graph: Explore'],
- ['◎','Grafo global','Graph: Global Page Map'],['#','Etiquetas','Navigate: Tag Picker'],['A−','Diminuir fonte',()=>scale(-1)],['A+','Aumentar fonte',()=>scale(1)],['◐','Tema','Theme: Toggle Light/Dark'],['⌘','Comandos','Open Command Palette'],['TXT','Arquivos de texto',plain]
+ ['◎','Grafo global','Graph: Global Page Map'],['#','Etiquetas',etiquetas],['⌗','Marcadores Markdown','Navigate: Tag Picker'],['A−','Diminuir fonte',()=>scale(-1)],['A+','Aumentar fonte',()=>scale(1)],['◐','Tema','Theme: Toggle Light/Dark'],['⌘','Comandos','Open Command Palette'],['TXT','Arquivos de texto',plain]
 ];
 for(const [symbol,title,action] of tools){
  const b=document.createElement('button');
  b.title=title;b.setAttribute('aria-label',title);
  if(icons[symbol])b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+icons[symbol]+'"/></svg>';
  else b.textContent=symbol;
- if(['tree','graph'].includes(symbol))b.append(title);
+ if(['tree','graph','#'].includes(symbol))b.append(title);
  b.onmousedown=e=>e.preventDefault();
  b.onclick=async()=>{
    status.hidden=true;
    try{
-     if(typeof action==='function')return action();
+     if(typeof action==='function')return await action();
      await client().runCommandByName(action, symbol==='photo'?['image/*']:undefined);
    }catch(e){issue(e)}
  };
@@ -91,7 +92,7 @@ function workspacePicker(w){
 frame.onload=async()=>{
  if(!frame.hasAttribute('src'))return;
  const w=frame.contentWindow,doc=w.document;
- workspacePicker(w);
+ workspacePicker(w);localizar(doc);
  for(let i=0;i<300;i++){
    if(w.document!==doc)return;
    if(w.client?.editorView&&w.client?.clientSystem?.commandHook?.buildAllCommands().has('Graph: Explore')){
@@ -123,4 +124,42 @@ export function tracking(changed){
   const name=decodeURIComponent(path.slice(base.length))||'index';
   if(!name.startsWith('.'))changed((await config).folder+'/'+name+'.md');
  },450);
+}
+
+async function etiquetas(){
+ const cfg=await config;
+ if(client().ui.viewState.unsavedChanges)await client().save(true);
+ const note=decodeURIComponent(frame.contentWindow.location.pathname.slice(base.length))||'index';
+ const path=cfg.folder+'/'+note+'.md';
+ const api=base+'.tribo/etiquetas';
+ const item=api+'?path='+encodeURIComponent(path);
+ async function get(url,init={}){
+  const r=await fetch(url,{cache:'no-store',...init});
+  if(!r.ok)throw Error(r.status===404?'Salve a nota antes de etiquetar.':'Falha ao consultar as etiquetas do Saci ('+r.status+').');
+  return r.json();
+ }
+ const dlg=document.createElement('dialog');dlg.id='labels';
+ dlg.innerHTML='<button style="float:right" aria-label="Fechar">×</button><strong>Etiquetas do Saci</strong><small></small><input type="search" placeholder="Filtrar etiquetas" aria-label="Filtrar etiquetas"><div></div><p role="status">Consultando o Saci…</p>';
+ document.body.append(dlg);dlg.querySelector('small').textContent=path;
+ dlg.querySelector('button').onclick=()=>dlg.close();
+ dlg.onclose=()=>dlg.remove();dlg.showModal();
+ const msg=dlg.querySelector('p'),list=dlg.querySelector('div'),search=dlg.querySelector('input');
+ search.oninput=()=>{for(const row of list.children)row.hidden=!row.textContent.toLowerCase().includes(search.value.toLowerCase())};
+ try{
+  const [all,file]=await Promise.all([get(api),get(item)]);
+  msg.textContent=all.length?'As alterações são salvas no Saci.':'Crie etiquetas no Saci para usá-las aqui.';
+  for(const t of all){
+   const row=document.createElement('label'),box=document.createElement('input'),dot=document.createElement('i');
+   dot.style.backgroundColor=t.color;box.type='checkbox';box.checked=file.tags.includes(t.name);
+   row.append(box,dot,t.name);list.append(row);
+   box.onchange=async()=>{
+    box.disabled=true;
+    try{
+     await get(item,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({paths:[path],tags:[t.name],mode:box.checked?'add':'remove'})});
+     msg.textContent='Alteração salva no Saci.';
+    }catch(e){box.checked=!box.checked;msg.textContent=e.message}
+    finally{box.disabled=false}
+   };
+  }
+ }catch(e){msg.textContent=e.message}
 }
