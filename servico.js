@@ -1,8 +1,10 @@
 import {desktopOrigin} from '/paje-ui/js/core/TriboOrigin.js';
 
 function workspaceUrl(route) {
-  return new URL('/api/apps/service-workspace.files/' + route,
+  const url=new URL('/api/apps/service-workspace.files/' + route,
     location.protocol==='https:' ? location.origin : desktopOrigin());
+  if(url.protocol==='http:'&&url.hostname==='localhost')url.hostname='127.0.0.1';
+  return url;
 }
 
 async function request(route,path,body,signal){
@@ -11,8 +13,8 @@ async function request(route,path,body,signal){
   const options={cache:'no-store',credentials:'include',signal};
   if(body)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const response=await fetch(url,options);
-  const data=await response.json();
-  if(!response.ok)throw Error(data.detail||'HTTP '+response.status);
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data)throw Error(typeof data?.detail==='string'?data.detail:'Workspace indisponível (HTTP '+response.status+').');
   return data;
 }
 export function listFolder(path) {

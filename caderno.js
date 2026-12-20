@@ -1,3 +1,4 @@
+import {pickWorkspace} from './seletor.js';
 import {sidebar,hierarchy} from './etiquetas.js';
 import {notebookTree} from './arvore.js';
 import {localizar,paleta} from './portugues.js';
@@ -146,7 +147,7 @@ async function show(name,isCurrent=()=>true){
 function workspacePicker(w){
  const pick=async input=>{
    try{
-     const files=await window.TriboFiles.pick({accept:input.accept||'image/*'});
+     const files=await pickWorkspace({accept:input.accept||'image/*',start:'Pictures'});
      if(!files?.length){input.oncancel?.();return}
      const transfer=new w.DataTransfer();transfer.items.add(files[0]);
      input.files=transfer.files;input.dispatchEvent(new w.Event('change'));

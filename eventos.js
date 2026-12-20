@@ -1,3 +1,4 @@
+import {pickWorkspace} from './seletor.js';
 import {notebook,plain,tracking} from './caderno.js';
 import {acceptFiles} from '/paje-ui/js/core/WorkspaceMedia.js';
 import {globalEventBus as bus} from '/paje-ui/js/core/EventBus.js';
@@ -98,7 +99,7 @@ export function registrar(ui,createEditor,t){
   };
   ui.pick.onclick=ui.open.onclick=async()=>{
     try{
-      const [path]=await window.TriboFiles.pick({accept:'.txt,.md,.csv,.markdown',pathsOnly:true});
+      const [path]=await pickWorkspace({accept:'.txt,.md,.csv,.markdown',pathsOnly:true,start:'Documents'});
       if(path)await open(path);
     }catch(e){error(e)}
   };
