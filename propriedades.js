@@ -8,8 +8,8 @@ export class Controles {
     this.path=document.getElementById('path');
     this.position=document.getElementById('position');
     this.status=document.querySelector('output');
-    this.tabs=document.querySelector('nav');
-    this.empty=document.querySelector('section');
+    this.tabs=document.getElementById('document-tabs');
+    this.empty=document.querySelector('main section');
     this.host=document.getElementById('editor');
   }
 }

@@ -5,14 +5,27 @@
 <title>Texto</title>
 <link rel="stylesheet" href="/paje-ui/css/paje.css">
 <link rel="stylesheet" href="./texto.css">
-<script src="/vendor/vs/loader.js"></script>
 </head>
 <body>
-<div id="notebook"><div id="tools" inert></div><div id="notice" role="status" hidden></div><iframe title="SilverBullet"></iframe></div>
+<div id="notebook">
+  <div id="notebook-bar">
+    <button type="button" class="paje-btn" id="notebook-files" aria-controls="notebook-sidebar" aria-expanded="true">Arquivos</button>
+    <div id="tools" inert></div>
+  </div>
+  <div id="notice" role="status" hidden></div>
+  <div id="notebook-workspace">
+    <aside id="notebook-sidebar" aria-label="Arquivos do caderno">
+      <header><strong>Arquivos</strong><button type="button" id="notebook-refresh" class="paje-btn" aria-label="Atualizar arquivos">↻</button></header>
+      <div id="notebook-tree"></div>
+      <div id="notebook-tags"></div>
+    </aside>
+    <iframe id="notebook-frame" title="SilverBullet"></iframe>
+  </div>
+</div>
 <dialog><form><label>Nova nota<input name="note" required placeholder="Pasta/Título"></label><button type="button" id="cancel">Cancelar</button><button>Criar</button></form></dialog>
 <script src="/paje-ui/js/core/WorkspacePicker.js"></script>
-<header><button id="book">Caderno</button><img src="icon.svg" width="28" height="28" alt=""><button class="paje-btn" id="open"></button><button class="paje-btn" id="find" disabled></button><button class="paje-btn" id="wrap" aria-pressed="true"></button><button class="paje-btn paje-btn-primary" id="save" disabled></button></header>
-<nav></nav>
+<header><nav class="texto-modes" aria-label="Modo do Texto"><button type="button" id="book">Caderno</button><button type="button" id="plain">Texto</button></nav><img src="icon.svg" width="28" height="28" alt=""><button class="paje-btn" id="open"></button><button class="paje-btn" id="find" disabled></button><button class="paje-btn" id="wrap" aria-pressed="true"></button><button class="paje-btn paje-btn-primary" id="save" disabled></button></header>
+<nav id="document-tabs" aria-label="Documentos abertos"></nav>
 <main><div id="editor"></div><section><img src="icon.svg" width="72" height="72" alt=""><h2>Texto</h2><button class="paje-btn paje-btn-primary" id="pick"></button></section></main>
 <footer><span id="path"></span><output></output><span id="position"></span>UTF-8</footer>
 <script type="module" src="./designer.js"></script>

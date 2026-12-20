@@ -23,8 +23,8 @@ async function load(url){
  if(!r.ok)throw Error('Não foi possível consultar o Saci. Use Atualizar para tentar de novo.');
  return r.json();
 }
-export function sidebar(w,folder,open,edit){
- const doc=w.document,host=doc.createElement('div'),shadow=host.attachShadow({mode:'open'});
+export function sidebar(container,folder,currentNote,open,edit){
+ const doc=container.ownerDocument,host=doc.createElement('div'),shadow=host.attachShadow({mode:'open'});
  host.style.cssText='display:flex;flex-direction:column;max-height:48%;min-height:0;flex:0 1 390px';
  host.className='sb-nav-native tribo-labels';
  shadow.innerHTML=`<style>
@@ -58,7 +58,7 @@ export function sidebar(w,folder,open,edit){
     const b=el('button',''),parts=name.split('/');
     b.className='note';b.title=name;b.dataset.path=name;
     b.append(el('span',parts.pop().slice(0,-3)),el('small',parts.join('/')||'Documentos'));
-    b.setAttribute('aria-current',String(name===w.client.currentPath()));
+    b.setAttribute('aria-current',String(name===currentNote()));
     b.onclick=async()=>{
      try{await open(folder+'/'+name);highlight()}
      catch(e){notice=e.message;render()}
@@ -82,7 +82,7 @@ export function sidebar(w,folder,open,edit){
   }
   if(!list.children.length)list.append(el('p',term?'Nenhum resultado.':active?'Nenhuma nota com esta etiqueta.':'Crie etiquetas no Saci.'));
  }
- function highlight(){for(const b of list.querySelectorAll('.note'))b.setAttribute('aria-current',String(b.dataset.path===w.client.currentPath()))}
+ function highlight(){for(const b of list.querySelectorAll('.note'))b.setAttribute('aria-current',String(b.dataset.path===currentNote()))}
  async function refresh(catalog=true){
   const ticket=++seq;
   notice='Consultando o Saci…';notes=[];render();
@@ -111,13 +111,7 @@ export function sidebar(w,folder,open,edit){
  $('#refresh').onclick=()=>refresh();
  $('#edit').onclick=edit;
  shadow.addEventListener('keydown',e=>e.stopPropagation());
- const main=doc.querySelector('#sb-main');
- function mount(){
-  const panel=main.querySelector('.sb-nav-root-lhs');
-  if(!panel?.querySelector('.sb-tree')){host.remove();return}
-  if(host.parentElement!==panel){panel.append(host);refresh()}
- }
- const observer=new w.MutationObserver(()=>{if(!host.isConnected||!host.parentElement.querySelector('.sb-tree'))mount()});
- observer.observe(main,{childList:true,subtree:true});mount();
- return {refresh,highlight,stop:()=>observer.disconnect()};
+ container.replaceChildren(host);
+ refresh();
+ return {refresh,highlight,stop:()=>{seq++;host.remove()}};
 }

@@ -1,14 +1,73 @@
 import {sidebar,hierarchy} from './etiquetas.js';
-let side;
+import {notebookTree} from './arvore.js';
 import {localizar,paleta} from './portugues.js';
 import {globalEventBus as bus} from '/paje-ui/js/core/EventBus.js';
+
 const base='/api/caderno/';
-const toolbar=document.querySelector('#tools'),frame=document.querySelector('iframe');
+const toolbar=document.querySelector('#tools');
+const frame=document.querySelector('#notebook-frame');
 const status=document.querySelector('#notice');
-const config=fetch(base+'.tribo',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
-let last='',ready=false;
-const issue=e=>{status.textContent=e.message;status.hidden=false};
+const files=document.querySelector('#notebook-files');
+const filePanel=document.querySelector('#notebook-sidebar');
+const tags=document.querySelector('#notebook-tags');
+const tree=notebookTree(document.querySelector('#notebook-tree'),path=>notebook(path).catch(issue));
+let side, profile, ready=false, last='', requestedNote='', frameLoad=0;
+let configRequest, settingsRequest, settingsTimer;
+let settings={font:16,files:true};
+
+function issue(error){
+ status.textContent=error.message;
+ status.hidden=false;
+}
 const client=()=>frame.contentWindow.client;
+const publicPath=path=>typeof path==='string'&&path.length>0&&path.length<=2048&&path.split('/').every(
+ part=>part&&!/^[.@]|[\\\u0000-\u001f]/.test(part)
+);
+function configuration(){
+ if(profile)return Promise.resolve(profile);
+ if(configRequest)return configRequest;
+ configRequest=fetch(base+'.tribo',{cache:'no-store',signal:AbortSignal.timeout(8000)})
+  .then(async response=>{
+   if(response.status===401||response.status===403)throw Error('Entre novamente no Tribo OS para abrir o caderno.');
+   if(!response.ok)throw Error('O serviço SilverBullet não está configurado para esta conta.');
+   const data=await response.json();
+   if(!publicPath(data.folder))throw Error('A pasta do caderno não está configurada no Workspace.');
+   return profile=data;
+  }).finally(()=>{configRequest=null});
+ return configRequest;
+}
+function showFiles(open){
+ filePanel.hidden=!open;
+ files.setAttribute('aria-expanded',String(open));
+}
+async function loadSettings(){
+ if(settingsRequest)return settingsRequest;
+ settingsRequest=fetch(base+'.tribo/preferencias',{cache:'no-store'}).then(async response=>{
+  if(!response.ok)return;
+  settings=await response.json();
+  showFiles(settings.files);
+  if(ready)applyFont();
+ }).catch(()=>{});
+ return settingsRequest;
+}
+function saveSettings(){
+ clearTimeout(settingsTimer);
+ settingsTimer=setTimeout(async()=>{
+  try{
+   const response=await fetch(base+'.tribo/preferencias',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)
+   });
+   if(!response.ok)throw Error('Não foi possível salvar as preferências do caderno.');
+  }catch(error){issue(error)}
+ },200);
+}
+showFiles(settings.files);
+files.onclick=()=>{
+ settings.files=filePanel.hidden;
+ showFiles(settings.files);
+ saveSettings();
+};
+document.querySelector('#notebook-refresh').onclick=()=>{tree.refresh();side?.refresh()};
 const icons={
  tree:'M3 5h6l2 3h10v12H3z M3 12h18',
  link:'M9 15l6-6 M10 6l2-2a6 6 0 0 1 8 8l-2 2 M14 18l-2 2a6 6 0 0 1-8-8l2-2',
@@ -17,18 +76,18 @@ const icons={
  plus:'M12 4v16 M4 12h16',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6'
 };
 const tools=[
- ['tree','Arquivos','Navigate: Tree'],['plus','Nova nota',newNote],['search','Buscar notas','Navigate: Page Picker'],
+ ['plus','Nova nota',newNote],['search','Buscar notas','Navigate: Page Picker'],
  ['H1','Título','Text: Heading 1'],['H2','Subtítulo','Text: Heading 2'],['B','Negrito','Text: Bold'],['I','Itálico','Text: Italic'],
  ['≡','Lista','Text: Listify Selection'],['☑','Tarefa','Text: Taskify Line'],['link','Vincular nota','Text: Wiki Link'],
  ['photo','Inserir imagem','File: Upload'],['↩','Referências','Navigate: Linked Mentions'],['graph','Grafo local','Graph: Explore'],
- ['◎','Grafo global','Graph: Global Page Map'],['#','Etiquetas',etiquetas],['⌗','Marcadores Markdown','Navigate: Tag Picker'],['A−','Diminuir fonte',()=>scale(-1)],['A+','Aumentar fonte',()=>scale(1)],['◐','Tema','Theme: Toggle Light/Dark'],['⌘','Comandos','Open Command Palette'],['TXT','Arquivos de texto',plain]
+ ['◎','Grafo global','Graph: Global Page Map'],['#','Etiquetas',etiquetas],['⌗','Marcadores Markdown','Navigate: Tag Picker'],['A−','Diminuir fonte',()=>scale(-1)],['A+','Aumentar fonte',()=>scale(1)],['◐','Tema','Theme: Toggle Light/Dark'],['⌘','Comandos','Open Command Palette']
 ];
 for(const [symbol,title,action] of tools){
  const b=document.createElement('button');
  b.title=title;b.setAttribute('aria-label',title);
  if(icons[symbol])b.innerHTML='<svg viewBox="0 0 24 24"><path d="'+icons[symbol]+'"/></svg>';
  else b.textContent=symbol;
- if(['tree','graph','#'].includes(symbol))b.append(title);
+ if(['graph','#'].includes(symbol))b.append(title);
  b.onmousedown=e=>e.preventDefault();
  b.onclick=async()=>{
    status.hidden=true;
@@ -40,11 +99,14 @@ for(const [symbol,title,action] of tools){
  toolbar.append(b);
 }
 function scale(delta){
- const size=Math.min(32,Math.max(12,Number(localStorage.getItem('texto.font')||16)+delta));
- localStorage.setItem('texto.font',String(size));
+ settings.font=Math.min(32,Math.max(12,settings.font+delta));
+ saveSettings();
+ applyFont();
+}
+function applyFont(){
  const doc=frame.contentDocument;
  const css=doc.getElementById('tribo-type')||doc.createElement('style');
- css.id='tribo-type';css.textContent='.cm-editor .cm-content {font-size:'+size+'px !important}';
+ css.id='tribo-type';css.textContent='.cm-editor .cm-content {font-size:'+settings.font+'px !important}';
  doc.head.append(css);
  client().editorView.requestMeasure();
 }
@@ -60,19 +122,26 @@ document.querySelector('dialog form').onsubmit=e=>{
  show(name).catch(issue);
 };
 document.querySelector('#cancel').onclick=()=>document.querySelector('dialog').close();
-async function show(name){
+async function show(name,isCurrent=()=>true){
  const url=base+name.split('/').map(encodeURIComponent).join('/');
- document.body.classList.add('book');
- if(ready&&frame.contentWindow.location.pathname===url)return;
+ if(ready&&frame.contentWindow.location.pathname!==url&&client()?.ui?.viewState?.unsavedChanges){
+  await client().save(true);
+ }
+ if(!isCurrent())return false;
+ requestedNote=name+'.md';
+ tree.highlight(profile.folder+'/'+requestedNote);
+ document.body.dataset.mode='notebook';
+ if(ready&&frame.contentWindow.location.pathname===url)return true;
  if(ready&&client()?.navigate){
-   if(client().ui.viewState.unsavedChanges)await client().save(true);
-   await client().navigate({path:name+'.md'});
-   return;
+  await client().navigate({path:requestedNote});
+  return true;
  }
- if(frame.getAttribute('src')!==url||frame.contentWindow.location.pathname!==url){
-  if(ready&&client()?.ui.viewState.unsavedChanges)await client().save(true);
-  ready=false;toolbar.inert=true;frame.src=url;
+ toolbar.inert=true;
+ if(frame.getAttribute('src')!==url||frame.dataset.failed==='true'){
+  delete frame.dataset.failed;
+  frame.src=url;
  }
+ return true;
 }
 function workspacePicker(w){
  const pick=async input=>{
@@ -93,57 +162,76 @@ function workspacePicker(w){
 }
 frame.onload=async()=>{
  if(!frame.hasAttribute('src'))return;
- const w=frame.contentWindow,doc=w.document;
- const dock=doc.createElement('style');
- dock.id='tribo-sidebar';
- dock.textContent=`@media (min-width: 601px) {
-  #sb-main > .sb-nav-root-lhs {
-    margin-top: calc(-1 * (var(--sb-top-height) + var(--sb-standalone-top-offset, 0px)));
-    height: auto;
-    align-self: stretch;
-    position: relative;
-    z-index: 21;
-  }
-}
-`;
- doc.head.append(dock);
- workspacePicker(w);localizar(doc);
- for(let i=0;i<300;i++){
-   if(w.document!==doc)return;
-   if(w.client?.editorView&&w.client?.clientSystem?.commandHook?.buildAllCommands().has('Graph: Explore')){
-     paleta(w.client);ready=true;toolbar.inert=false;status.hidden=true;scale(0);
-     side?.stop();side=sidebar(w,(await config).folder,notebook,()=>etiquetas().catch(issue));
-     if(w.innerWidth>680&&!doc.querySelector('[data-view-id="std.tree"]')){
-       try{await w.client.runCommandByName('Navigate: Tree')}catch(e){issue(e)}
-     }
-     return;
+ const ticket=++frameLoad;
+ ready=false;
+ toolbar.inert=true;
+ try{
+  const w=frame.contentWindow,doc=w.document;
+  if(!w.location.pathname.startsWith(base)||!doc.body)throw Error('O caderno não carregou. Confira o serviço SilverBullet.');
+  workspacePicker(w);
+  localizar(doc);
+  for(let i=0;i<150;i++){
+   if(ticket!==frameLoad||w.document!==doc)return;
+   const instance=w.client;
+   if(instance?.editorView&&typeof instance.runCommandByName==='function'){
+    ready=true;
+    toolbar.inert=false;
+    status.hidden=true;
+    try{paleta(instance);applyFont()}catch(error){issue(error)}
+    return;
    }
    await new Promise(resolve=>setTimeout(resolve,100));
+  }
+  throw Error('O SilverBullet não iniciou. Abra Caderno para tentar novamente.');
+ }catch(error){
+  if(ticket!==frameLoad)return;
+  frame.dataset.failed='true';
+  issue(error);
  }
- issue(Error('O caderno não iniciou. Confira a sessão do Tribo e o serviço SilverBullet.'));
 };
-export async function notebook(path){
- const cfg=await config;
- if(!cfg)return false;
- const root=cfg.folder+'/';
- if(path&&(!path.startsWith(root)||!path.endsWith('.md')||path.split('/').some(x=>!x||x.startsWith('.'))))return false;
- const name=path?path.slice(root.length,-3):'index';
- await show(name);return true;
+
+export async function notebook(path,isCurrent=()=>true){
+ if(path&&(!publicPath(path)||!path.endsWith('.md')))return false;
+ let cfg;
+ try {
+  cfg=await configuration();
+ }catch(error){
+  if(path&&!path.startsWith('Documents/'))return false;
+  if(!isCurrent())return false;
+  document.body.dataset.mode='notebook';
+  issue(error);
+  throw error;
+ }
+ if(!isCurrent())return false;
+ if(path&&!path.startsWith(cfg.folder+'/'))return false;
+ tree.show(cfg.folder);
+ loadSettings();
+ if(!side)side=sidebar(tags,cfg.folder,()=>client()?.currentPath?.()||requestedNote,
+  note=>notebook(note),()=>etiquetas().catch(issue));
+ status.hidden=true;
+ const name=path?path.slice(cfg.folder.length+1,-3):requestedNote.slice(0,-3)||'index';
+ return show(name,isCurrent);
 }
-export function plain(){document.body.classList.remove('book')}
+
+export function plain(){document.body.dataset.mode='text'}
 export function tracking(changed){
- setInterval(async()=>{
-  if(!ready||!document.body.classList.contains('book'))return;
+ setInterval(()=>{
+  if(!ready||document.body.dataset.mode!=='notebook')return;
   const path=frame.contentWindow.location.pathname;
   if(!path.startsWith(base)||path===last)return;
-  last=path;side?.highlight();
-  const name=client().currentPath();
-  if(name?.endsWith('.md')&&!name.startsWith('.'))changed((await config).folder+'/'+name);
+  last=path;
+  const name=client()?.currentPath?.();
+  if(!publicPath(name)||!name.endsWith('.md'))return;
+  requestedNote=name;
+  tree.highlight(profile.folder+'/'+name);
+  side?.highlight();
+  changed(profile.folder+'/'+name);
  },450);
 }
 
 async function etiquetas(){
- const cfg=await config;
+ const cfg=await configuration();
+ if(!ready)throw Error('Aguarde o caderno carregar para editar etiquetas.');
  if(client().ui.viewState.unsavedChanges)await client().save(true);
  const note=client().currentPath();
  if(!note?.endsWith('.md'))throw Error('Abra uma nota Markdown para gerenciar etiquetas.');

@@ -1,14 +1,24 @@
-async function request(route,path,body){
-  const url=new URL('/api/apps/service-workspace.files/'+route,location.href);
-  if(url.protocol==='http:')url.port='8000';
+import {desktopOrigin} from '/paje-ui/js/core/TriboOrigin.js';
+
+function workspaceUrl(route) {
+  return new URL('/api/apps/service-workspace.files/' + route,
+    location.protocol==='https:' ? location.origin : desktopOrigin());
+}
+
+async function request(route,path,body,signal){
+  const url=workspaceUrl(route);
   url.searchParams.set('path',path);
-  const options={cache:'no-store',credentials:'include'};
+  const options={cache:'no-store',credentials:'include',signal};
   if(body)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const response=await fetch(url,options);
   const data=await response.json();
   if(!response.ok)throw Error(data.detail||'HTTP '+response.status);
   return data;
 }
+export function listFolder(path) {
+  return request('seletor', path);
+}
+
 export async function read(path){
   if(!/\.(txt|md|markdown|csv)$/i.test(path)||path.startsWith('@')||path.split('/').some(x=>!x||x.startsWith('.')))throw Error('Workspace · TXT, MD, CSV');
   const meta=await request('item',path);
